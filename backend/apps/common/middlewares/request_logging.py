@@ -92,6 +92,10 @@ class RequestLoggingMiddleware:
         )
 
         try:
-            return self.get_response(request)
+            response = self.get_response(request)
+            response["X-Request-ID"] = request_id
+            if trace_id:
+                response["X-Trace-ID"] = trace_id
+            return response
         finally:
             clear_request_logging_context()
