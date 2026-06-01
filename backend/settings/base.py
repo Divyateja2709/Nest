@@ -75,10 +75,22 @@ class Base(Configuration):
     LOGGING = {
         "version": 1,
         "disable_existing_loggers": False,
+        "filters": {
+            "request_context": {
+                "()": "apps.common.middlewares.request_logging.RequestLoggingFilter",
+            },
+        },
+        "formatters": {
+            "json": {
+                "()": "apps.common.middlewares.request_logging.JsonLogFormatter",
+            },
+        },
         "handlers": {
             "console": {
                 "level": "DEBUG",
                 "class": "logging.StreamHandler",
+                "formatter": "json",
+                "filters": ["request_context"],
             },
         },
         "loggers": {
@@ -95,6 +107,7 @@ class Base(Configuration):
         "django.middleware.security.SecurityMiddleware",
         "django.contrib.sessions.middleware.SessionMiddleware",
         "django.middleware.common.CommonMiddleware",
+        "apps.common.middlewares.request_logging.RequestLoggingMiddleware",
         "apps.common.middlewares.csrf_referer_fallback.CsrfRefererFallbackMiddleware",
         "django.middleware.csrf.CsrfViewMiddleware",
         "apps.common.middlewares.block_null_characters.BlockNullCharactersMiddleware",
