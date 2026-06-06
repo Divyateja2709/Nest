@@ -3,7 +3,7 @@ import { Button } from '@heroui/button'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { FaChevronDown, FaChevronUp } from 'react-icons/fa6'
 import type { Section } from 'types/section'
 import { footerIcons, footerSections } from 'utils/constants'
@@ -20,11 +20,33 @@ export default function Footer() {
   // State to keep track of the open section in the footer
   const [openSection, setOpenSection] = useState<string | null>(null)
 
+  // Track which button was pressed so focus can be restored on close via Escape
+  const lastActivatedSectionRef = useRef<string | null>(null)
+
   // Function to toggle the section open/closed
   const toggleSection = useCallback((title: string) => {
-    // If the section is already open, close it, otherwise open it
+    lastActivatedSectionRef.current = title
     setOpenSection((prev) => (prev === title ? null : title))
   }, [])
+
+  // Close the open accordion section on Escape
+  useEffect(() => {
+    if (!openSection) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenSection(null)
+        // Restore focus to the button that opened this section
+        const button = document.querySelector<HTMLButtonElement>(
+          `[aria-controls="footer-section-${lastActivatedSectionRef.current}"]`
+        )
+        button?.focus()
+      }
+    }
+
+    globalThis.addEventListener('keydown', handleKeyDown)
+    return () => globalThis.removeEventListener('keydown', handleKeyDown)
+  }, [openSection])
 
   return (
     <footer className="mt-auto w-full border-t-1 border-t-slate-300 bg-slate-200 xl:max-w-full dark:border-t-slate-600 dark:bg-slate-800">
@@ -49,6 +71,7 @@ export default function Footer() {
               </Button>
               <div
                 id={`footer-section-${section.title}`}
+                aria-hidden={openSection !== section.title}
                 className={`flex flex-col gap-2 text-sm transition-all duration-300 ease-in-out ${
                   openSection === section.title
                     ? 'max-h-96'
