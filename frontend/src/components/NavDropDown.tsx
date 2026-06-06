@@ -11,6 +11,7 @@ interface NavDropDownProps {
 export default function NavDropdown({ link, pathname }: Readonly<NavDropDownProps>) {
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
   const dropdownId = useId()
 
   // For closing dropdown when clicking outside
@@ -27,6 +28,23 @@ export default function NavDropdown({ link, pathname }: Readonly<NavDropDownProp
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [])
+
+  // Focus management: when dropdown opens, move focus to first link inside it
+  // When it closes, restore focus to the toggle button
+  useEffect(() => {
+    if (isOpen) {
+      previousFocusRef.current = document.activeElement as HTMLElement
+      setTimeout(() => {
+        const panel = document.getElementById(dropdownId)
+        const firstFocusable = panel?.querySelector<HTMLElement>('a, button')
+        firstFocusable?.focus()
+      }, 0)
+    } else {
+      setTimeout(() => {
+        previousFocusRef.current?.focus()
+      }, 0)
+    }
+  }, [isOpen, dropdownId])
 
   return (
     <div
@@ -64,6 +82,7 @@ export default function NavDropdown({ link, pathname }: Readonly<NavDropDownProp
       {isOpen && (
         <div
           id={dropdownId}
+          aria-hidden={!isOpen}
           className="absolute top-full left-0 z-10 mt-1 w-48 overflow-hidden rounded-md bg-white shadow-lg dark:bg-slate-800"
         >
           {link.submenu?.map((submenu) => (

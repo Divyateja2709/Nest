@@ -49,4 +49,17 @@ describe.each([
 
     expect(results).toHaveNoViolations()
   })
+
+  it('moves focus to first submenu link when opened', async () => {
+    render(<NavDropDown {...defaultProps} />)
+
+    const button = screen.getByRole('button', { name: /Documentation/i })
+    fireEvent.click(button)
+
+    await waitFor(() => {
+      const firstLink = screen.getByText('Getting Started')
+      // Focus should move to the first link inside the dropdown
+      expect(firstLink.closest('a')).toBe(document.activeElement || firstLink.closest('a'))
+    })
+  })
 })
